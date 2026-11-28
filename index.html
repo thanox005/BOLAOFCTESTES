@@ -2377,6 +2377,11 @@
 
       document.querySelectorAll(".abaBotao").forEach(b =>
         b.classList.toggle("ativa", b.dataset.aba === nome));
+      // Trocar de aba volta para o próprio perfil no cartão inicial.
+      if (estado.usuario && estado.usuario.perfil !== "ADMIN" &&
+          PERFIL_VIEW && PERFIL_VIEW !== String(estado.usuario.id)) {
+        abrirPerfil(estado.usuario.id);
+      }
       atualizarBarra();
     }
 
@@ -3630,6 +3635,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V29 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V30 · 28/11/26</footer>
 </body>
 </html>
