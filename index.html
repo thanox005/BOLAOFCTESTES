@@ -514,11 +514,20 @@
     .perfilAvatar:focus:not(:focus-visible) { outline: none; }
     .hCel { cursor: pointer; touch-action: manipulation; }
     .hPrevia {
-      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      position: fixed; transform: translate(-50%, -100%);
       z-index: 95; padding: 10px 14px; border-radius: 12px; background: var(--painel);
       border: 1px solid var(--borda); box-shadow: 0 10px 26px rgba(0,0,0,.3); font-size: 13px; color: var(--texto);
       white-space: nowrap; pointer-events: none; animation: entraAv .2s ease;
     }
+    /* sobre, lápis e ações do perfil */
+    .sobreBox { width: 100%; min-height: 96px; padding: 12px 14px; border-radius: 18px; resize: vertical;
+      border: 1px solid var(--borda); background: var(--painel2); color: var(--texto); font-size: 14px; line-height: 1.45; }
+    .sobreBox:focus { outline: none; border-color: var(--verde); }
+    .lapisWrap { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-left: auto; }
+    .perfilAcoesCol { display: flex; flex-direction: column; gap: 6px; }
+    .acaoOk, .acaoNo { width: 36px; height: 36px; border-radius: 999px; padding: 0; font-size: 17px; font-weight: 900; color: #fff; }
+    .acaoOk { background: #22c55e; }
+    .acaoNo { background: #ef4444; }
   </style>
 </head>
 
@@ -638,7 +647,13 @@
           <h2 id="perfilNome" style="margin:0"></h2>
           <div class="muted" id="perfilCurtidas"></div>
         </div>
-        <button id="btnEditarPerfil" class="secundario pequeno oculto" type="button" aria-label="Editar perfil" style="margin-left:auto">✏️</button>
+        <div class="lapisWrap">
+          <button id="btnEditarPerfil" class="secundario pequeno oculto" type="button" aria-label="Editar perfil">✏️</button>
+          <div id="perfilAcoes" class="oculto perfilAcoesCol">
+            <button id="btnSalvarPerfil" type="button" class="acaoOk" aria-label="Salvar">✓</button>
+            <button id="btnCancelarPerfil" type="button" class="acaoNo" aria-label="Cancelar">✕</button>
+          </div>
+        </div>
         <button id="btnCurtir" class="perfilCurtir" type="button" aria-pressed="false" aria-label="Curtir">♡</button>
       </div>
 
@@ -650,6 +665,10 @@
       <div class="perfilSecao">
         <h3>Sobre</h3>
         <div id="perfilSobre" class="muted"></div>
+        <div id="perfilEditar" class="oculto">
+          <textarea id="perfilSobreEdit" rows="3" maxlength="200" class="sobreBox" placeholder="Conte algo sobre você"></textarea>
+          <div class="muted" style="font-size:12px;text-align:right" id="sobreContador">0/200</div>
+        </div>
       </div>
 
       <div class="perfilSecao">
@@ -667,13 +686,6 @@
         <div class="muted" id="perfilResumo" style="margin-top:8px;font-size:13px"></div>
       </div>
 
-      <div id="perfilEditar" class="oculto perfilSecao">
-        <label>Sobre você (até 200 caracteres)
-          <textarea id="perfilSobreEdit" rows="3" maxlength="200"></textarea>
-        </label>
-        <div class="muted" style="font-size:12px;margin-top:6px">Música: em breve.</div>
-        <div class="botoes"><button type="button" id="btnSalvarPerfil">Salvar perfil</button></div>
-      </div>
     </div>
   </div>
       </div>
@@ -845,6 +857,12 @@
               <label>URL do escudo (opcional)
                 <input id="timeEscudo" type="url" placeholder="https://...">
               </label>
+              <div class="muted" style="margin-top:6px">Tema do time (3 cores)</div>
+              <div class="grade" style="margin:6px 0 12px">
+                <label style="margin:0">1ª cor <input id="timeCor1" type="color" value="#c62828"></label>
+                <label style="margin:0">2ª cor <input id="timeCor2" type="color" value="#111111"></label>
+                <label style="margin:0">3ª cor <input id="timeCor3" type="color" value="#ffffff"></label>
+              </div>
               <button type="submit">Cadastrar time</button>
             </form>
           </div>
@@ -1399,7 +1417,7 @@
       $("perfilAvatar").classList.toggle("clicavel", !!p.souEu);
       fecharAvPainel();
       $("btnCurtir").classList.toggle("oculto", !!p.souEu);
-      $("perfilEditar").classList.add("oculto");
+      entrarEdicaoPerfil(false);
     }
 
     // Perfil dentro do cartão da tela inicial (sem popup).
@@ -1458,9 +1476,13 @@
     function mostrarPreviaHist(el) {
       document.querySelectorAll(".hPrevia").forEach(x => x.remove());
       if (!el || !el.dataset.txt) return;
+      const r = el.getBoundingClientRect();
       const d = document.createElement("div");
       d.className = "hPrevia";
       d.textContent = el.dataset.txt;
+      const meio = Math.min(Math.max(r.left + r.width / 2, 110), window.innerWidth - 110);
+      d.style.left = meio + "px";
+      d.style.top = (r.top - 8) + "px";
       document.body.appendChild(d);
     }
     document.addEventListener("mouseover", e => {
@@ -1485,10 +1507,25 @@
     });
     $("audioPerfil").addEventListener("ended", () => { $("btnMusica").textContent = "▶"; });
 
+    function entrarEdicaoPerfil(ativa) {
+      $("perfilEditar").classList.toggle("oculto", !ativa);
+      $("perfilSobre").classList.toggle("oculto", ativa);
+      $("btnEditarPerfil").classList.toggle("oculto", ativa);
+      $("perfilAcoes").classList.toggle("oculto", !ativa);
+    }
+
+    function atualizarContadorSobre() {
+      $("sobreContador").textContent = $("perfilSobreEdit").value.length + "/200";
+    }
+    $("perfilSobreEdit").addEventListener("input", atualizarContadorSobre);
+
     $("btnEditarPerfil").addEventListener("click", () => {
       $("perfilSobreEdit").value = PERFIL.sobre || "";
-      $("perfilEditar").classList.remove("oculto");
+      atualizarContadorSobre();
+      entrarEdicaoPerfil(true);
     });
+
+    $("btnCancelarPerfil").addEventListener("click", () => entrarEdicaoPerfil(false));
 
     // Clique na bolinha: gira e, ao terminar, abre a fileira de avatares ao lado.
     $("perfilAvatar").addEventListener("click", e => {
@@ -1541,6 +1578,7 @@
         await executar("salvarPerfil", estado.token, PERFIL.avatar || "",
           $("perfilSobreEdit").value, PERFIL.musica || "");
         mostrarMensagem("Perfil salvo.", "ok");
+        entrarEdicaoPerfil(false);
         await abrirPerfil(PERFIL.id);
       } catch (erro) {}
     });
@@ -1734,7 +1772,7 @@
             </div>
             <div class="confronto">
               <div class="time">
-                ${escudoHtml(j.escudoMandante)}<span class="sigla">${textoSeguro(j.mandanteSigla)}</span>
+                ${escudoHtml(j.escudoMandante)}<span class="sigla">${textoSeguro(j.mandanteSigla)}</span>${paletaHtml(j.corMandante)}
                 ${textoSeguro(j.mandante)}
               </div>
               <div>
@@ -1753,7 +1791,7 @@
                     </div>`}
               </div>
               <div class="time">
-                ${escudoHtml(j.escudoVisitante)}<span class="sigla">${textoSeguro(j.visitanteSigla)}</span>
+                ${escudoHtml(j.escudoVisitante)}<span class="sigla">${textoSeguro(j.visitanteSigla)}</span>${paletaHtml(j.corVisitante)}
                 ${textoSeguro(j.visitante)}
               </div>
             </div>
@@ -1767,6 +1805,15 @@
       }).join("");
 
       atualizarBarra();
+    }
+
+    // Bolinhas com as 3 cores do time (tema).
+    function paletaHtml(cores) {
+      const lista = String(cores || "").split(",").filter(Boolean);
+      if (!lista.length) return "";
+      return '<span style="display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle">' +
+        lista.map(c => '<i style="width:9px;height:9px;border-radius:50%;background:' + textoSeguro(c) +
+          ';display:inline-block;border:1px solid var(--borda)"></i>').join("") + "</span>";
     }
 
     function pontosFront(p, j) {
@@ -2412,7 +2459,8 @@
 
       try {
         await executar("cadastrarTime", estado.token,
-          $("timeNome").value, $("timeSigla").value, $("timeEscudo").value);
+          $("timeNome").value, $("timeSigla").value, $("timeEscudo").value,
+          [$("timeCor1").value, $("timeCor2").value, $("timeCor3").value].join(","));
         $("formTime").reset();
         await atualizarDadosSemBloqueio();
         mostrarMensagem("Time cadastrado.", "ok");
@@ -2717,9 +2765,9 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
         <div class="jogoTopo"><span>${textoSeguro(q.dia)} · ${textoSeguro(q.hora)}</span>
           <span class="tag">${enc ? j.golsMandante + " × " + j.golsVisitante : "sem resultado"}</span></div>
         <div class="confronto">
-          <div class="time">${escudoHtml(j.escudoMandante)}<span class="sigla">${textoSeguro(j.mandanteSigla)}</span></div>
+          <div class="time">${escudoHtml(j.escudoMandante)}<span class="sigla">${textoSeguro(j.mandanteSigla)}</span>${paletaHtml(j.corMandante)}</div>
           <div class="muted">×</div>
-          <div class="time">${escudoHtml(j.escudoVisitante)}<span class="sigla">${textoSeguro(j.visitanteSigla)}</span></div>
+          <div class="time">${escudoHtml(j.escudoVisitante)}<span class="sigla">${textoSeguro(j.visitanteSigla)}</span>${paletaHtml(j.corVisitante)}</div>
         </div>
         <div class="botoes"><button type="button" class="secundario pequeno" data-editar="${textoSeguro(j.id)}">Editar</button></div>
       </article>`;
@@ -3534,6 +3582,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V23 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V24 · 28/11/26</footer>
 </body>
 </html>
