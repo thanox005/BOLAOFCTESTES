@@ -528,6 +528,18 @@
     .acaoOk, .acaoNo { width: 36px; height: 36px; border-radius: 999px; padding: 0; font-size: 17px; font-weight: 900; color: #fff; }
     .acaoOk { background: #22c55e; }
     .acaoNo { background: #ef4444; }
+    /* seletor de campeonato fixo no topo (vidro transparente) */
+    #barraCamp.fixadaTopo {
+      position: sticky; top: 8px; z-index: 45; margin-bottom: 12px;
+      background: color-mix(in srgb, var(--painel) 72%, transparent);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--borda); border-radius: 16px; padding: 8px 12px;
+      transition: box-shadow .25s ease, transform .25s ease;
+    }
+    #barraCamp.fixadaTopo.saltada {
+      box-shadow: 0 14px 30px rgba(0,0,0,.35);
+      transform: translateY(3px) scale(1.01);
+    }
   </style>
 </head>
 
@@ -691,7 +703,7 @@
       </div>
 
       <div id="muralAvisos"></div>
-      <div id="barraCamp" class="card oculto">
+      <div id="barraCamp" class="card oculto barraCampFixa">
         <label style="margin:0">Campeonato
           <select id="seletorCamp" class="oculto"></select>
           <div id="campGlass" class="campGlass"></div>
@@ -1875,6 +1887,28 @@
         textoSeguro(prox.mandanteSigla) + " × " + textoSeguro(prox.visitanteSigla) + ").";
       box.classList.remove("oculto");
     }
+
+    // Ao rolar: o seletor fica fixo no topo e ganha a elevação quando está grudado.
+    (function () {
+      const barra = document.getElementById("barraCamp");
+      if (!barra) return;
+      barra.classList.add("fixadaTopo");
+      const atualizar = () => {
+        const r = barra.getBoundingClientRect();
+        barra.classList.toggle("saltada", r.top <= 9.5 && !barra.classList.contains("oculto"));
+      };
+      let agendado = false;
+      const aoRolar = () => {
+        if (agendado) return;
+        agendado = true;
+        requestAnimationFrame(() => { agendado = false; atualizar(); });
+        clearTimeout(aoRolar.t);
+        aoRolar.t = setTimeout(atualizar, 160);
+      };
+      window.addEventListener("scroll", aoRolar, { passive: true });
+      window.addEventListener("resize", atualizar);
+      atualizar();
+    })();
 
     // Campeonato que está selecionado na tela (com reserva, se o seletor ainda estiver vazio).
     function campSelecionado() {
@@ -3596,6 +3630,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V28 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V29 · 28/11/26</footer>
 </body>
 </html>
