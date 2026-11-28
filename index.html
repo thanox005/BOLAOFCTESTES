@@ -540,6 +540,15 @@
       box-shadow: 0 14px 30px rgba(0,0,0,.35);
       transform: translateY(3px) scale(1.01);
     }
+    /* selo de líder, ícone de campeão e nomes clicáveis no ranking */
+    .seloLider { display: inline-block; min-width: 22px; height: 22px; line-height: 18px; padding: 0 5px;
+      border-radius: 999px; background: #2563eb; border: 2px solid #d4af37; color: #ffffff;
+      font-size: 11px; font-weight: 900; text-align: center; vertical-align: middle; margin-left: 6px; }
+    .iconeCampeao { width: 22px; height: auto; vertical-align: middle; margin-left: 6px; }
+    .nomeClicavel { font-weight: 900; text-decoration: underline dotted; text-underline-offset: 3px; }
+    .seloPerfil { position: absolute; right: -4px; bottom: -4px; }
+    .avWrap .seloPerfil { z-index: 4; }
+    .iconePerfil { width: 24px; height: auto; vertical-align: middle; margin-left: 6px; }
   </style>
 </head>
 
@@ -653,10 +662,12 @@
       <div class="perfilTopo">
         <div class="avWrap">
           <button id="perfilAvatar" class="perfilAvatar" type="button" aria-label="Foto de perfil"></button>
+          <span id="seloPerfil" class="seloLider seloPerfil oculto">1</span>
           <div id="avPainel" class="avPainel oculto"></div>
         </div>
         <div>
           <h2 id="perfilNome" style="margin:0"></h2>
+          <img id="iconePerfil" class="iconePerfil oculto" src="icone-campeao.png" alt="Campeão">
           <div class="muted" id="perfilCurtidas"></div>
         </div>
         <div class="lapisWrap">
@@ -1403,6 +1414,11 @@
       const av = $("perfilAvatar");
       av.style.backgroundImage = p.avatar ? `url("${p.avatar}")` : "none";
       $("perfilNome").textContent = p.nome;
+      const rankCamp = ((estado.dados && estado.dados.rankings) || {})[String(campSelecionado())] || [];
+      const lider = rankCamp.length && String(rankCamp[0].usuarioId) === String(p.id);
+      const mp = marcasDoUsuario(p.id, lider ? 1 : 0);
+      $("seloPerfil").classList.toggle("oculto", !mp.lider);
+      $("iconePerfil").classList.toggle("oculto", !mp.campeao);
       $("perfilCurtidas").textContent = "♥ " + p.curtidas + (p.curtidas === 1 ? " curtida" : " curtidas");
 
       const bc = $("btnCurtir");
@@ -1910,6 +1926,21 @@
       atualizar();
     })();
 
+    // Selo de líder (1º do ranking) e ícone de campeão final (definido no Hall), no campeonato selecionado.
+    function marcasDoUsuario(userId, posicao) {
+      const camp = campSelecionado();
+      const h = ((estado.dados && estado.dados.config && estado.dados.config.hallCampeoes) || {})[String(camp)] || {};
+      const campeao = !!(h.campeao && String(h.campeao.id) === String(userId));
+      const lider = posicao === 1;
+      return { lider: lider, campeao: campeao };
+    }
+
+    function marcasHtml(userId, posicao) {
+      const m = marcasDoUsuario(userId, posicao);
+      return (m.lider ? '<span class="seloLider" title="Líder do campeonato">1</span>' : "") +
+        (m.campeao ? '<img class="iconeCampeao" src="icone-campeao.png" alt="Campeão">' : "");
+    }
+
     // Campeonato que está selecionado na tela (com reserva, se o seletor ainda estiver vazio).
     function campSelecionado() {
       const sel = $("seletorCamp");
@@ -2192,7 +2223,7 @@
       $("listaRanking").innerHTML = ranking.map(r => `
         <div class="linha ${r.posicao <= 3 && r.pontos > 0 ? "podio" : ""}" data-perfil="${textoSeguro(r.usuarioId)}" style="cursor:pointer">
           <div>
-            <strong>${r.posicao <= 3 && r.pontos > 0 ? `<span class="medalha">${medalha(r.posicao)}</span>` : ""}${r.posicao}º — ${textoSeguro(r.nome)}</strong>
+            <strong>${r.posicao <= 3 && r.pontos > 0 ? `<span class="medalha">${medalha(r.posicao)}</span>` : ""}${r.posicao}º — <span class="nomeClicavel">${textoSeguro(r.nome)}</span>${marcasHtml(r.usuarioId, r.posicao)}</strong>
             <div class="muted">${r.exatos} placar(es) exato(s)</div>
           </div>
           <div style="text-align:right">
@@ -3635,6 +3666,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V30 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V31 · 28/11/26</footer>
 </body>
 </html>
