@@ -1882,7 +1882,7 @@
       const d = estado.dados, u = estado.usuario;
       if (!d || !u || !$("boxHall")) return;
       const ehAdm = u.perfil === "ADMIN";
-      const ativo = !!(d.config && d.config.hallAtivo);
+      const ativo = !!(d.config && d.config.hallAtivos && d.config.hallAtivos[String(estado.camp)]);
       $("boxHall").classList.toggle("oculto", !(ativo || ehAdm));
       $("tagHall").classList.toggle("oculto", ativo || !ehAdm);
       const b = $("btnHallAtivo");
@@ -1962,10 +1962,10 @@
     });
 
     $("btnHallAtivo") && $("btnHallAtivo").addEventListener("click", async () => {
-      const atual = !!(estado.dados.config && estado.dados.config.hallAtivo);
+      const atual = !!(estado.dados.config && estado.dados.config.hallAtivos && estado.dados.config.hallAtivos[String(estado.camp)]);
       if (!atual && !confirm("Mostrar o Hall da Fama para todos os membros?")) return;
       try {
-        await executar("definirHallDaFama", estado.token, !atual);
+        await executar("definirHallDaFama", estado.token, !atual, estado.camp);
         await atualizarDadosSemBloqueio();
         mostrarMensagem(!atual ? "Hall da Fama visível para os membros." : "Hall da Fama oculto.", "ok");
       } catch (erro) {}
@@ -3583,6 +3583,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V25 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V26 · 28/11/26</footer>
 </body>
 </html>
