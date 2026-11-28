@@ -1414,6 +1414,7 @@
       $("perfilResumo").textContent = p.exatos + " placares exatos · " + quentes + " rodada(s) quente(s)";
 
       $("btnEditarPerfil").classList.toggle("oculto", !p.souEu);
+      $("perfilAcoes").classList.add("oculto");
       $("perfilAvatar").classList.toggle("clicavel", !!p.souEu);
       fecharAvPainel();
       $("btnCurtir").classList.toggle("oculto", !!p.souEu);
@@ -1510,7 +1511,7 @@
     function entrarEdicaoPerfil(ativa) {
       $("perfilEditar").classList.toggle("oculto", !ativa);
       $("perfilSobre").classList.toggle("oculto", ativa);
-      $("btnEditarPerfil").classList.toggle("oculto", ativa);
+      $("btnEditarPerfil").classList.toggle("oculto", ativa || !(PERFIL && PERFIL.souEu));
       $("perfilAcoes").classList.toggle("oculto", !ativa);
     }
 
@@ -3582,6 +3583,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V24 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V25 · 28/11/26</footer>
 </body>
 </html>
