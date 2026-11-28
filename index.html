@@ -671,7 +671,7 @@
         </div>
       </div>
 
-      <div class="perfilSecao">
+      <div class="perfilSecao oculto" id="secMusica">
         <h3>Música</h3>
         <div class="perfilMusica">
           <button id="btnMusica" type="button" class="pequeno" aria-label="Tocar">▶</button>
@@ -923,7 +923,7 @@
               <label>Avatares (um link https:// por linha)
                 <textarea id="catAvatares" rows="4" placeholder="https://..."></textarea>
               </label>
-              <label>Músicas (uma por linha, formato nome;link)
+              <label class="oculto" id="lblMusicas">Músicas (uma por linha, formato nome;link)
                 <textarea id="catTrilhas" rows="4" placeholder="Torcida;https://..."></textarea>
               </label>
               <div class="botoes"><button type="submit" class="pequeno">Salvar catálogos</button></div>
@@ -3583,6 +3583,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V26 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V27 · 28/11/26</footer>
 </body>
 </html>
