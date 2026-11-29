@@ -329,6 +329,25 @@
     .skelChips { display: flex; gap: 8px; margin-bottom: 14px; }
     .skelChips .skel { height: 34px; width: 96px; border-radius: 999px; }
     .skelCard { height: 150px; border-radius: 15px; margin: 14px 0; }
+    .skelTopo { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 14px; }
+    .skelLogo { width: 170px; height: 20px; border-radius: 8px; }
+    .skelAvatarSm { width: 34px; height: 34px; border-radius: 50%; }
+    .skelCard { border: 1px solid var(--borda); border-radius: 18px; background: var(--painel); padding: 16px; margin-bottom: 12px; }
+    .skelCard .skel { margin-bottom: 8px; }
+    .skelBoasVindas .skelLinhaCurta { width: 90px; height: 12px; }
+    .skelBoasVindas .skelLinhaNome { width: 130px; height: 22px; }
+    .skelPilula { width: 96px; height: 20px; border-radius: 999px; }
+    .skelAbas { display: flex; gap: 6px; margin-bottom: 12px; overflow: hidden; }
+    .skelAbas .skel { height: 30px; width: 84px; border-radius: 999px; flex: none; }
+    .skelFiltro { height: 46px; border-radius: 14px; margin-bottom: 12px; }
+    .skelChips { display: flex; gap: 8px; margin-bottom: 12px; overflow: hidden; }
+    .skelChips .skel { height: 32px; width: 72px; border-radius: 999px; flex: none; }
+    .skelJogo { padding: 14px; }
+    .skelLinha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .skelConf { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
+    .skelEsc { width: 54px; height: 54px; border-radius: 50%; margin: 0; }
+    .skelPlacar { width: 52px; height: 52px; border-radius: 12px; margin: 0; }
+    .skelBtn { width: 120px; height: 28px; border-radius: 999px; margin: 0; }
     @keyframes brilho { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
     @keyframes quicar { from { transform: translateY(-34px); } to { transform: translateY(0); } }
     @keyframes sombra { from { transform: scale(.5); opacity: .35; } to { transform: scale(1); opacity: .85; } }
@@ -869,6 +888,14 @@
 
         <div class="grade">
           <div class="card">
+          <h3>Vincular times ao site</h3>
+          <p class="muted">Liga cada time do bolão ao time certo do site (Brasileirão). Você confere antes de salvar.</p>
+          <button type="button" id="btnPuxarTimes" class="pequeno">Puxar times do site</button>
+          <div id="boxVinculo" class="oculto" style="margin-top:12px"></div>
+          <div class="botoes oculto" id="acoesVinculo"><button type="button" id="btnSalvarVinculo" class="pequeno">Salvar vínculos</button></div>
+        </div>
+
+        <div class="card">
             <h3>Adicionar time</h3>
             <form id="formTime">
               <label>Nome do time
@@ -1176,12 +1203,39 @@
 
   <div id="carregandoBola" aria-hidden="true">
     <div class="skelWrap">
-      <div class="skel skelCabeca"></div>
-      <div class="skelChips"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-      <div class="skel skelCard"></div>
-      <div class="skel skelCard"></div>
-      <div class="skel skelCard" style="height:110px"></div>
+      <div class="skelTopo">
+        <div class="skel skelLogo"></div>
+        <div class="skel skelAvatarSm"></div>
+      </div>
+      <div class="skelCard skelBoasVindas">
+        <div class="skel skelLinhaCurta"></div>
+        <div class="skel skelLinhaNome"></div>
+        <div class="skel skelPilula"></div>
+      </div>
+      <div class="skelAbas">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      </div>
+      <div class="skel skelFiltro"></div>
+      <div class="skelChips">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      </div>
+      <div class="skelCard skelJogo">
+        <div class="skelLinha"><div class="skel" style="width:96px;height:12px"></div><div class="skel" style="width:120px;height:12px"></div></div>
+        <div class="skelConf"><div class="skel skelEsc"></div><div class="skel skelPlacar"></div><div class="skel skelPlacar"></div><div class="skel skelEsc"></div></div>
+        <div class="skelLinha"><div class="skel skelBtn"></div></div>
+      </div>
+      <div class="skelCard skelJogo">
+        <div class="skelLinha"><div class="skel" style="width:96px;height:12px"></div><div class="skel" style="width:120px;height:12px"></div></div>
+        <div class="skelConf"><div class="skel skelEsc"></div><div class="skel skelPlacar"></div><div class="skel skelPlacar"></div><div class="skel skelEsc"></div></div>
+        <div class="skelLinha"><div class="skel skelBtn"></div></div>
+      </div>
+      <div class="skelCard skelJogo">
+        <div class="skelLinha"><div class="skel" style="width:96px;height:12px"></div><div class="skel" style="width:120px;height:12px"></div></div>
+        <div class="skelConf"><div class="skel skelEsc"></div><div class="skel skelPlacar"></div><div class="skel skelPlacar"></div><div class="skel skelEsc"></div></div>
+        <div class="skelLinha"><div class="skel skelBtn"></div></div>
+      </div>
     </div>
+  </div>
   </div>
 
   <div id="barraSalvar" class="oculto">
@@ -1452,7 +1506,9 @@
     // Perfil dentro do cartão da tela inicial (sem popup).
     let PERFIL_VIEW = null;
 
-    async function abrirPerfil(id) {
+    let PERFIL_PROPRIO = null;
+
+    async function abrirPerfil(id, forcar) {
       if (!estado.usuario || estado.usuario.perfil === "ADMIN") return;
       PERFIL_VIEW = String(id);
       const souEu = String(id) === String(estado.usuario.id);
@@ -1461,7 +1517,13 @@
       $("cartaoJog").classList.remove("oculto");
       try {
         await carregarCatalogoPerfil();
+        // Perfil próprio já carregado: usa o que está na memória (sem ir ao servidor).
+        if (souEu && PERFIL_PROPRIO && !forcar) {
+          renderPerfil(PERFIL_PROPRIO);
+          return;
+        }
         const p = await chamarServidor("obterPerfil", estado.token, id);
+        if (souEu) PERFIL_PROPRIO = p;
         renderPerfil(p);
       } catch (erro) {
         mostrarMensagem(erro.message || "Não consegui abrir o perfil.", "erro");
@@ -1593,7 +1655,7 @@
         await executar("salvarPerfil", estado.token, b.dataset.av, PERFIL.sobre || "", PERFIL.musica || "");
         fecharAvPainel();
         mostrarMensagem("Avatar trocado.", "ok");
-        await abrirPerfil(PERFIL.id);
+        await abrirPerfil(PERFIL.id, true);
       } catch (erro) {}
     });
 
@@ -1608,7 +1670,7 @@
           $("perfilSobreEdit").value, PERFIL.musica || "");
         mostrarMensagem("Perfil salvo.", "ok");
         entrarEdicaoPerfil(false);
-        await abrirPerfil(PERFIL.id);
+        await abrirPerfil(PERFIL.id, true);
       } catch (erro) {}
     });
 
@@ -1937,8 +1999,8 @@
 
     function marcasHtml(userId, posicao) {
       const m = marcasDoUsuario(userId, posicao);
-      return (m.lider ? '<span class="seloLider" title="Líder do campeonato">1</span>' : "") +
-        (m.campeao ? '<img class="iconeCampeao" src="icone-campeao.png" alt="Campeão">' : "");
+      // No ranking só aparece o selo de líder; o ícone de campeão fica no perfil.
+      return m.lider ? '<span class="seloLider" title="Líder do campeonato">1</span>' : "";
     }
 
     // Campeonato que está selecionado na tela (com reserva, se o seletor ainda estiver vazio).
@@ -2535,6 +2597,42 @@
         await atualizarDadosSemBloqueio();
         mostrarMensagem(r.total + " jogo(s) cadastrado(s)." +
           (r.ignorados ? " " + r.ignorados + " já existia(m) e foi(ram) ignorado(s)." : ""), "ok");
+      } catch (erro) {}
+    });
+
+    /* ===== Vincular times ao site ===== */
+    let VINC = null;
+
+    function linhasVinculo() {
+      return VINC.propostas.map(p => {
+        const opcoes = '<option value="">— não vincular —</option>' + VINC.siteTimes.map(t =>
+          `<option value="${textoSeguro(t.id)}" data-nome="${textoSeguro(t.nome)}" ${t.id === p.idApi ? "selected" : ""}>${textoSeguro(t.nome)}</option>`).join("");
+        const aviso = p.status === "nao_encontrado" ? " · sem sugestão" : (p.status === "duvida" ? " · conferir (duplicado)" : "");
+        return `<div class="linha" style="padding:8px 0;gap:8px;flex-wrap:wrap">
+          <span style="min-width:110px"><strong>${textoSeguro(p.sigla)}</strong> ${textoSeguro(p.nome)}<span class="muted" style="font-size:12px">${aviso}</span></span>
+          <select data-time="${textoSeguro(p.timeId)}" style="flex:1;min-width:160px">${opcoes}</select>
+        </div>`;
+      }).join("");
+    }
+
+    $("btnPuxarTimes").addEventListener("click", async () => {
+      try {
+        VINC = await executar("puxarTimesApi", estado.token);
+        $("boxVinculo").innerHTML = linhasVinculo();
+        $("boxVinculo").classList.remove("oculto");
+        $("acoesVinculo").classList.remove("oculto");
+      } catch (erro) {}
+    });
+
+    $("btnSalvarVinculo").addEventListener("click", async () => {
+      const lista = Array.from(document.querySelectorAll("#boxVinculo select")).map(sel => {
+        const op = sel.options[sel.selectedIndex];
+        return { timeId: sel.dataset.time, idApi: sel.value, nomeApi: op && op.dataset ? op.dataset.nome || "" : "" };
+      }).filter(v => v.idApi);
+      if (!lista.length) return mostrarMensagem("Nenhum time vinculado.", "erro");
+      try {
+        const r = await executar("confirmarVinculoTimes", estado.token, lista);
+        mostrarMensagem(r.salvos + " time(s) vinculado(s).", "ok");
       } catch (erro) {}
     });
 
@@ -3625,7 +3723,7 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
 
     /* ===== Administração em menu ===== */
     const ADM_GRUPOS = {
-      "Adicionar time": "times", "Editar time": "times",
+      "Vincular times ao site": "times", "Adicionar time": "times", "Editar time": "times",
       "Cadastrar jogo": "jogos", "Cadastrar jogos em lote": "jogos",
       "Rodadas e partidas": "jogos", "Editar ou excluir partida": "jogos",
       "Registrar resultado": "resultados",
@@ -3666,6 +3764,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V31 · 28/11/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.35 · 28/11/26</footer>
 </body>
 </html>
