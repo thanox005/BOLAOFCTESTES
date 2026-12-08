@@ -1060,7 +1060,7 @@
             <label>Título padrão do campeão
               <select id="campEditTitulo"></select>
             </label>
-            <div class="botoes"><button type="submit" class="pequeno">Salvar nome</button></div>
+            <div class="botoes"><button type="submit" class="pequeno">Salvar nome</button><button type="button" id="btnExcluirCamp" class="perigo pequeno">Excluir campeonato</button></div>
           </form>
           <div style="margin:6px 0 18px">
             <div class="muted">Hall da Fama (aparece na aba Ranking para os membros)</div>
@@ -1123,11 +1123,13 @@
 
         <div class="card">
           <h3>Rodadas e partidas</h3>
-          <p class="muted">Escolha o campeonato e a rodada, depois toque em um jogo para editar.</p>
+          <p class="muted">Escolha o campeonato e a rodada, depois toque em um jogo para editar.
+            No campeonato <strong>Intercontinental</strong>, a chave com os seletores de clube aparece aqui.</p>
           <label>Campeonato
             <select id="rodCamp"></select>
           </label>
           <div id="rodChips" class="chips" style="margin:10px 0"></div>
+          <div id="rodChave" class="oculto"></div>
           <div id="rodLista"></div>
           <div class="botoes">
             <button type="button" id="btnRodNovo" class="secundario pequeno">+ Novo jogo nesta rodada</button>
@@ -1954,17 +1956,46 @@
       $("chipsRodada").classList.toggle("oculto", ehInter);
       if (!ehInter) return;
 
+      const admin = !!estado.usuario && estado.usuario.perfil === "ADMIN";
+      const meus = estado.dados.meusPalpites || [];
       const jogos = jogosAtuais();
       const fase = f => jogos.filter(j => j.fase === f)
         .sort((a, b) => new Date(a.dataHora) - new Date(b.dataHora));
+
+      const linhaClube = (j, lado) => {
+        const nome = lado === "m" ? j.mandante : j.visitante;
+        const aDefinir = nome === "A definir";
+        const enc = j.status === "ENCERRADO";
+        const fechado = enc || new Date() >= new Date(j.limite);
+        const pode = !fechado && !admin && !!j.mandanteId && !!j.visitanteId;
+        const p = meus.find(x => String(x.jogoId) === String(j.id));
+        const rasc = estado.rascunho[j.id];
+        const valor = rasc ? rasc[lado] : (p ? (lado === "m" ? p.golsMandante : p.golsVisitante) : "");
+        const corNome = aDefinir ? "color:var(--suave)" : "";
+        const direita = enc
+          ? `<strong class="verde" style="font-size:18px">${lado === "m" ? j.golsMandante : j.golsVisitante}</strong>`
+          : `<input class="inpPalpite" data-j="${j.id}" data-l="${lado}" type="number" inputmode="numeric"
+               min="0" max="30" value="${textoSeguro(valor)}" ${pode ? "" : "disabled"}
+               aria-label="Palpite para ${textoSeguro(nome)}"
+               style="width:52px;padding:6px 4px;text-align:center;font-weight:900;margin:0">`;
+        return `<div class="linha" style="padding:6px 0;gap:8px">
+          <span style="${corNome}"><strong>${textoSeguro(nome)}</strong></span>${direita}</div>`;
+      };
+
       const cartao = j => {
         const enc = j.status === "ENCERRADO";
-        return `<div class="jogo compacto" style="min-width:150px;margin:0 0 10px">
+        const p = meus.find(x => String(x.jogoId) === String(j.id));
+        let meu = "";
+        if (enc && p && !admin) {
+          const pts = pontosFront(p, j);
+          meu = `<div class="muted" style="font-size:11px;margin-top:4px">você: ${p.golsMandante}×${p.golsVisitante} · ${pts} pt${pts === 1 ? "" : "s"}</div>`;
+        }
+        return `<div class="jogo compacto" style="min-width:190px;margin:0 0 10px">
           <div class="muted" style="font-size:11px">${textoSeguro(j.dataExibicao)}</div>
-          <div class="linha" style="padding:6px 0"><strong>${textoSeguro(j.mandanteSigla)}</strong><strong class="verde">${enc ? j.golsMandante : "-"}</strong></div>
-          <div class="linha" style="padding:6px 0"><strong>${textoSeguro(j.visitanteSigla)}</strong><strong class="verde">${enc ? j.golsVisitante : "-"}</strong></div>
+          ${linhaClube(j, "m")}${linhaClube(j, "v")}${meu}
         </div>`;
       };
+
       const coluna = (titulo, lista, destaque) => `<div style="flex:0 0 auto">
           <div class="rodTit" style="${destaque ? "color:var(--verde)" : ""}">${titulo}</div>
           ${lista.length ? lista.map(cartao).join("") : '<div class="muted" style="font-size:12px">Sem jogos</div>'}
@@ -1976,6 +2007,75 @@
           ${coluna("Semifinal", fase("Semifinal"))}
           ${coluna("Final", fase("Final"), true)}
         </div>`;
+    }
+
+    // Painel do admin: seleciona os clubes de cada vaga e lança o placar ao lado.
+    function desenharChaveAdmin() {
+      const box = $("rodChave");
+      if (!box) return;
+      const camp = (estado.dados.campeonatos || []).find(c => String(c.id) === String(RODADA.camp));
+      const ehInter = !!camp && camp.tipo === "intercontinental";
+      box.classList.toggle("oculto", !ehInter);
+      ["rodChips", "rodLista", "btnRodNovo", "btnRodApagar"].forEach(id => $(id).classList.toggle("oculto", ehInter));
+      if (!ehInter) return;
+      $("formRodada").classList.add("oculto");
+
+      const times = estado.dados.times || [];
+      const opcoes = sel => '<option value="">Escolher clube</option>' + times.map(t =>
+        `<option value="${textoSeguro(t.id)}" ${String(sel) === String(t.id) ? "selected" : ""}>${textoSeguro(t.nome)}</option>`).join("");
+
+      const linha = (j, lado) => {
+        const sel = lado === "m" ? j.mandanteId : j.visitanteId;
+        const gol = lado === "m" ? j.golsMandante : j.golsVisitante;
+        return `<div class="linha" style="padding:6px 0;gap:6px">
+          <select data-team="${lado}" style="flex:1;margin:0;padding:8px;min-width:0">${opcoes(sel)}</select>
+          <input data-res="${lado}" type="number" min="0" max="30" inputmode="numeric"
+            value="${gol === "" || gol == null ? "" : gol}"
+            style="width:52px;padding:6px 4px;text-align:center;font-weight:900;margin:0">
+        </div>`;
+      };
+
+      const cartao = j => `<div class="jogo compacto" data-jogo="${j.id}" style="min-width:230px;margin:0 0 10px">
+          <div class="muted" style="font-size:11px">${textoSeguro(j.dataExibicao)}</div>
+          ${linha(j, "m")}${linha(j, "v")}
+          <div class="botoes" style="margin-top:6px"><button type="button" class="pequeno" data-salvar-chave="${j.id}">Salvar</button></div>
+        </div>`;
+
+      const fase = f => (estado.dados.jogos || []).filter(j =>
+        String(j.campeonatoId) === String(RODADA.camp) && j.fase === f)
+        .sort((a, b) => new Date(a.dataHora) - new Date(b.dataHora));
+      const coluna = (titulo, lista) => `<div style="flex:0 0 auto">
+          <div class="rodTit">${titulo}</div>${lista.map(cartao).join("")}</div>`;
+
+      box.innerHTML = `<div class="muted" style="margin-bottom:6px">Escolha os clubes de cada vaga e lance o placar ao lado.</div>
+        <div style="display:flex;gap:18px;overflow-x:auto;padding:8px 0 12px;align-items:flex-start">
+          ${coluna("Quartas", fase("Quartas"))}
+          ${coluna("Semifinal", fase("Semifinal"))}
+          ${coluna("Final", fase("Final"))}
+        </div>`;
+    }
+
+    async function salvarChaveAdmin(id, card) {
+      const m = card.querySelector('select[data-team="m"]').value;
+      const v = card.querySelector('select[data-team="v"]').value;
+      const gm = card.querySelector('input[data-res="m"]').value;
+      const gv = card.querySelector('input[data-res="v"]').value;
+      if (m && v && m === v) return mostrarMensagem("Escolha dois clubes diferentes.", "erro");
+      try {
+        await executar("definirTimesJogo", estado.token, id, m, v);
+        if (gm !== "" && gv !== "") {
+          const r = await executar("registrarResultado", estado.token, id, gm, gv);
+          if (r && r.sugestao) {
+            const vencedor = (estado.dados.times || []).find(t => String(t.id) === String(r.sugestao.timeId));
+            const NOME = vencedor ? vencedor.nome : "o vencedor";
+            if (confirm("Levar " + NOME + " para a próxima fase?")) {
+              await executar("confirmarAvanco", estado.token, id);
+            }
+          }
+        }
+        await atualizarDadosSemBloqueio();
+        mostrarMensagem("Chave salva.", "ok");
+      } catch (erro) {}
     }
 
     function desenharJogos() {
@@ -2360,6 +2460,20 @@
     }
 
     $("listaJogos").addEventListener("input", e => {
+      const el = e.target;
+      if (!el.classList || !el.classList.contains("inpPalpite")) return;
+      if (el.value !== "" && Number(el.value) > 30) el.value = "30";
+      if (el.value !== "" && Number(el.value) < 0) el.value = "0";
+      const id = el.dataset.j;
+      const p = palpiteSalvo(id);
+      const r = estado.rascunho[id] ||
+        (estado.rascunho[id] = { m: p ? String(p.golsMandante) : "", v: p ? String(p.golsVisitante) : "" });
+      r[el.dataset.l] = el.value;
+      const card = $("jogo_" + id);
+      if (card) card.classList.toggle("alterado", sujos().some(x => String(x.jogoId) === String(id)));
+      atualizarBarra();
+    });
+    $("chaveIntercontinental").addEventListener("input", e => {
       const el = e.target;
       if (!el.classList || !el.classList.contains("inpPalpite")) return;
       if (el.value !== "" && Number(el.value) > 30) el.value = "30";
@@ -3223,6 +3337,7 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
 
       $("btnRodApagar").classList.toggle("oculto", !doDia.length);
       $("btnRodNovo").classList.toggle("oculto", !RODADA.rodada);
+      desenharChaveAdmin();
     }
 
     function abrirEditorJogo(id) {
@@ -3331,6 +3446,12 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
         await atualizarDadosSemBloqueio();
         mostrarMensagem("Rodada apagada: " + r.jogos + " jogo(s) e " + r.palpitesApagados + " palpite(s).", "ok");
       } catch (erro) {}
+    });
+
+    $("rodChave").addEventListener("click", e => {
+      const b = e.target.closest("[data-salvar-chave]");
+      if (!b) return;
+      salvarChaveAdmin(b.dataset.salvarChave, b.closest("[data-jogo]"));
     });
 
     /* ===== Títulos (admin) ===== */
@@ -3455,6 +3576,25 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
         await executar("editarCampeonato", estado.token, id, $("campEditNome").value, $("campEditTitulo").value);
         await atualizarDadosSemBloqueio();
         mostrarMensagem("Nome do campeonato alterado.", "ok");
+      } catch (erro) {}
+    });
+
+    $("btnExcluirCamp").addEventListener("click", async () => {
+      const id = $("campEditSel").value;
+      const c = (estado.dados.campeonatos || []).find(x => String(x.id) === String(id));
+      if (!c) return mostrarMensagem("Escolha um campeonato para excluir.", "erro");
+      const digitado = prompt(
+        "EXCLUIR o campeonato " + c.nome + "?\n" +
+        "Os jogos e palpites dele serão apagados. Não dá para desfazer.\n\n" +
+        "Para confirmar, digite o nome exatamente:");
+      if (digitado === null) return;
+      if (norm(digitado) !== norm(c.nome)) {
+        return mostrarMensagem("O nome digitado não confere. Nada foi excluído.", "erro");
+      }
+      try {
+        const r = await executar("excluirCampeonato", estado.token, id);
+        await atualizarDadosSemBloqueio();
+        mostrarMensagem(c.nome + " excluído (" + r.jogos + " jogo(s), " + r.palpitesApagados + " palpite(s)).", "ok");
       } catch (erro) {}
     });
 
@@ -4122,6 +4262,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#6 · 07/12/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#8 · 08/12/26</footer>
 </body>
 </html>
