@@ -786,6 +786,7 @@
           </select>
           <div id="avisoPendentes" class="card oculto" style="border:2px solid var(--vermelho)"></div>
           <div id="avisoLembrete" class="card oculto"></div>
+          <div id="chaveIntercontinental" class="oculto"></div>
           <div id="listaJogos"></div>
         </div>
       </section>
@@ -1029,6 +1030,23 @@
           <form id="formCamp">
             <label>Novo campeonato
               <input id="campNome" placeholder="Ex.: Copa do Brasil 2026" required>
+            </label>
+            <label>Tipo
+              <select id="campTipo">
+                <option value="intercontinental" selected>Intercontinental (finalista garantido)</option>
+                <option disabled>Pontos corridos (em breve)</option>
+                <option disabled>Mata-mata nível 3 (em breve)</option>
+                <option disabled>Mata-mata nível 4 (em breve)</option>
+                <option disabled>Grupos + mata-mata (em breve)</option>
+                <option disabled>Mata-mata ida e volta (em breve)</option>
+                <option disabled>Pontos corridos + final (em breve)</option>
+              </select>
+            </label>
+            <label>Clube que já está na final
+              <select id="campFinalista"></select>
+            </label>
+            <label>Data e hora padrão das partidas (horário de Brasília)
+              <input id="campData" type="datetime-local">
             </label>
             <button type="submit">Criar campeonato</button>
           </form>
@@ -1927,7 +1945,41 @@
         `</details>`;
     }
 
+    function desenharChaveIntercontinental() {
+      const box = $("chaveIntercontinental");
+      if (!box) return;
+      const camp = (estado.dados.campeonatos || []).find(c => String(c.id) === String(campSelecionado()));
+      const ehInter = !!camp && camp.tipo === "intercontinental";
+      box.classList.toggle("oculto", !ehInter);
+      $("chipsRodada").classList.toggle("oculto", ehInter);
+      if (!ehInter) return;
+
+      const jogos = jogosAtuais();
+      const fase = f => jogos.filter(j => j.fase === f)
+        .sort((a, b) => new Date(a.dataHora) - new Date(b.dataHora));
+      const cartao = j => {
+        const enc = j.status === "ENCERRADO";
+        return `<div class="jogo compacto" style="min-width:150px;margin:0 0 10px">
+          <div class="muted" style="font-size:11px">${textoSeguro(j.dataExibicao)}</div>
+          <div class="linha" style="padding:6px 0"><strong>${textoSeguro(j.mandanteSigla)}</strong><strong class="verde">${enc ? j.golsMandante : "-"}</strong></div>
+          <div class="linha" style="padding:6px 0"><strong>${textoSeguro(j.visitanteSigla)}</strong><strong class="verde">${enc ? j.golsVisitante : "-"}</strong></div>
+        </div>`;
+      };
+      const coluna = (titulo, lista, destaque) => `<div style="flex:0 0 auto">
+          <div class="rodTit" style="${destaque ? "color:var(--verde)" : ""}">${titulo}</div>
+          ${lista.length ? lista.map(cartao).join("") : '<div class="muted" style="font-size:12px">Sem jogos</div>'}
+        </div>`;
+
+      box.innerHTML = `<div class="muted" style="margin:6px 0 2px">Chaveamento</div>
+        <div style="display:flex;gap:18px;overflow-x:auto;padding:8px 0 12px;align-items:center">
+          ${coluna("Quartas", fase("Quartas"))}
+          ${coluna("Semifinal", fase("Semifinal"))}
+          ${coluna("Final", fase("Final"), true)}
+        </div>`;
+    }
+
     function desenharJogos() {
+      desenharChaveIntercontinental();
       const d = estado.dados;
       const filtro = $("filtroRodada").value;
       const rodadas = [...new Set(jogosAtuais().map(j => j.rodada))]
@@ -1970,7 +2022,7 @@
         const p = meus.find(x => String(x.jogoId) === String(j.id));
         const resultado = j.status === "ENCERRADO";
         const fechado = resultado || new Date() >= new Date(j.limite);
-        const podePalpitar = !fechado && !admin;
+        const podePalpitar = !fechado && !admin && !!j.mandanteId && !!j.visitanteId;
         const q = quando(j);
 
         // Jogo encerrado: uma linha só (toque em "palpites da galera" para abrir)
@@ -2529,6 +2581,7 @@
       preencherSelect("jogoMandante", times, "Escolha o mandante");
       preencherSelect("jogoVisitante", times, "Escolha o visitante");
       preencherSelect("editTimeId", times, "Escolha o time");
+      preencherSelect("campFinalista", times, "Escolha o clube");
 
       const camps = (d.campeonatos || []).map(c => ({ value: c.id, texto: c.nome }));
       ["jogoCamp", "loteCamp"].forEach(id => {
@@ -3408,10 +3461,11 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
     $("formCamp").addEventListener("submit", async e => {
       e.preventDefault();
       try {
-        await executar("criarCampeonato", estado.token, $("campNome").value);
+        await executar("criarCampeonato", estado.token, $("campNome").value,
+          $("campTipo").value, $("campFinalista").value, $("campData").value);
         $("formCamp").reset();
         await atualizarDadosSemBloqueio();
-        mostrarMensagem("Campeonato criado.", "ok");
+        mostrarMensagem("Campeonato criado com as 4 partidas do chaveamento.", "ok");
       } catch (erro) {}
     });
 
@@ -3609,7 +3663,14 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
 
       const gm = $("resultadoMandante").value, gv = $("resultadoVisitante").value;
       try {
-        await executar("registrarResultado", estado.token, j.id, gm, gv);
+        const r = await executar("registrarResultado", estado.token, j.id, gm, gv);
+        if (r && r.sugestao) {
+          const vencedor = (estado.dados.times || []).find(t => String(t.id) === String(r.sugestao.timeId));
+          const NOME = vencedor ? vencedor.nome : "o vencedor";
+          if (confirm("Levar " + NOME + " para a próxima fase?")) {
+            await executar("confirmarAvanco", estado.token, j.id);
+          }
+        }
         await atualizarDadosSemBloqueio();
 
         // passa direto para a próxima partida da rodada que ainda não tem resultado
@@ -4061,6 +4122,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#5 · 06/12/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#6 · 07/12/26</footer>
 </body>
 </html>
