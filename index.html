@@ -2047,6 +2047,10 @@
 
       const cartao = j => `<div class="jogo compacto" data-jogo="${j.id}" style="min-width:260px;margin:0 0 10px">
           <div class="muted" style="font-size:12px;margin-bottom:6px;white-space:nowrap">📅 ${textoSeguro(quando(j).dia)} · ⏰ <strong style="color:var(--texto);font-size:14px">${textoSeguro(quando(j).hora)}</strong></div>
+          <div class="linha" style="padding:4px 0 8px">
+            <input data-hora type="datetime-local" value="${textoSeguro(String(j.dataHora || "").slice(0, 16))}"
+              style="flex:1;margin:0;padding:8px;min-width:0">
+          </div>
           ${linha(j, "m")}${linha(j, "v")}
           <div class="botoes" style="margin-top:6px"><button type="button" class="pequeno" data-salvar-chave="${j.id}">Salvar</button></div>
         </div>`;
@@ -2071,8 +2075,14 @@
       const gm = card.querySelector('input[data-res="m"]').value;
       const gv = card.querySelector('input[data-res="v"]').value;
       if (m && v && m === v) return mostrarMensagem("Escolha dois clubes diferentes.", "erro");
+      const hora = card.querySelector("input[data-hora]").value;
+      const jogo = (estado.dados.jogos || []).find(j => String(j.id) === String(id)) || {};
+      const horaAtual = String(jogo.dataHora || "").slice(0, 16);
       try {
         await executar("definirTimesJogo", estado.token, id, m, v);
+        if (hora && hora !== horaAtual) {
+          await executar("editarHorarioJogo", estado.token, id, hora);
+        }
         if (gm !== "" && gv !== "") {
           const r = await executar("registrarResultado", estado.token, id, gm, gv);
           if (r && r.sugestao) {
@@ -4272,6 +4282,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#9 · 08/12/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#10 · 08/12/26</footer>
 </body>
 </html>
