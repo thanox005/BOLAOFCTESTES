@@ -1947,6 +1947,16 @@
         `</details>`;
     }
 
+    function escudoMini(url) {
+      const u = String(url || "").trim();
+      if (!/^https?:\/\//i.test(u)) {
+        return '<span style="display:inline-block;width:26px;height:26px;flex:none"></span>';
+      }
+      return `<img src="${textoSeguro(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"
+        onerror="this.style.visibility='hidden'"
+        style="width:26px;height:26px;object-fit:contain;flex:none">`;
+    }
+
     function desenharChaveIntercontinental() {
       const box = $("chaveIntercontinental");
       if (!box) return;
@@ -1979,7 +1989,7 @@
                aria-label="Palpite para ${textoSeguro(nome)}"
                style="width:52px;padding:6px 4px;text-align:center;font-weight:900;margin:0">`;
         return `<div class="linha" style="padding:6px 0;gap:8px">
-          <span style="${corNome}"><strong>${textoSeguro(nome)}</strong></span>${direita}</div>`;
+          ${escudoMini(lado === "m" ? j.escudoMandante : j.escudoVisitante)}<span style="${corNome}"><strong>${textoSeguro(nome)}</strong></span>${direita}</div>`;
       };
 
       const cartao = j => {
@@ -1990,8 +2000,8 @@
           const pts = pontosFront(p, j);
           meu = `<div class="muted" style="font-size:11px;margin-top:4px">você: ${p.golsMandante}×${p.golsVisitante} · ${pts} pt${pts === 1 ? "" : "s"}</div>`;
         }
-        return `<div class="jogo compacto" style="min-width:190px;margin:0 0 10px">
-          <div class="muted" style="font-size:11px">${textoSeguro(j.dataExibicao)}</div>
+        return `<div class="jogo compacto" style="min-width:260px;margin:0 0 10px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px;white-space:nowrap">📅 ${textoSeguro(quando(j).dia)} · ⏰ <strong style="color:var(--texto);font-size:14px">${textoSeguro(quando(j).hora)}</strong></div>
           ${linhaClube(j, "m")}${linhaClube(j, "v")}${meu}
         </div>`;
       };
@@ -2028,15 +2038,15 @@
         const sel = lado === "m" ? j.mandanteId : j.visitanteId;
         const gol = lado === "m" ? j.golsMandante : j.golsVisitante;
         return `<div class="linha" style="padding:6px 0;gap:6px">
-          <select data-team="${lado}" style="flex:1;margin:0;padding:8px;min-width:0">${opcoes(sel)}</select>
+          ${escudoMini((times.find(t => String(t.id) === String(sel)) || {}).escudo)}<select data-team="${lado}" style="flex:1;margin:0;padding:8px;min-width:0">${opcoes(sel)}</select>
           <input data-res="${lado}" type="number" min="0" max="30" inputmode="numeric"
             value="${gol === "" || gol == null ? "" : gol}"
             style="width:52px;padding:6px 4px;text-align:center;font-weight:900;margin:0">
         </div>`;
       };
 
-      const cartao = j => `<div class="jogo compacto" data-jogo="${j.id}" style="min-width:230px;margin:0 0 10px">
-          <div class="muted" style="font-size:11px">${textoSeguro(j.dataExibicao)}</div>
+      const cartao = j => `<div class="jogo compacto" data-jogo="${j.id}" style="min-width:260px;margin:0 0 10px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px;white-space:nowrap">📅 ${textoSeguro(quando(j).dia)} · ⏰ <strong style="color:var(--texto);font-size:14px">${textoSeguro(quando(j).hora)}</strong></div>
           ${linha(j, "m")}${linha(j, "v")}
           <div class="botoes" style="margin-top:6px"><button type="button" class="pequeno" data-salvar-chave="${j.id}">Salvar</button></div>
         </div>`;
@@ -4262,6 +4272,6 @@ vitoria|Vitória|#e31b23|#140b0c|#ffffff`.split("\n").forEach(l => {
       }
     })();
   </script>
-  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#8 · 08/12/26</footer>
+  <footer id="versaoApp" class="muted" style="text-align:center;font-size:12px;padding:18px 0 28px">V2.36#9 · 08/12/26</footer>
 </body>
 </html>
